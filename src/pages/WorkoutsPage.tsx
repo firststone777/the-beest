@@ -2,7 +2,9 @@ import { useState } from 'preact/hooks';
 import { Sheet } from '../components/Sheet';
 import { SwipeRow } from '../components/SwipeRow';
 import { navigate } from '../router';
-import { entriesUsingWorkout, removeEntriesForWorkout } from '../stores/plan';
+import { splitByCalendar } from '../services/planMath';
+import { localDate } from '../services/sessionMath';
+import { entriesUsingWorkout, planEntries, removeEntriesForWorkout } from '../stores/plan';
 import { startOrResume } from '../stores/session';
 import {
   countSets,
@@ -18,6 +20,8 @@ import type { Workout } from '../types';
 
 export function WorkoutsPage() {
   const list = workouts.value;
+  const { inPlan, others } = splitByCalendar(list, planEntries(), localDate());
+  const [mostraAltre, setMostraAltre] = useState(false);
   /** Una sola riga aperta alla volta: due azioni rosse scoperte confondono. */
   const [apertaId, setApertaId] = useState<string | null>(null);
   const [daEliminare, setDaEliminare] = useState<Workout | null>(null);
@@ -41,6 +45,54 @@ export function WorkoutsPage() {
     }
     setDaEliminare(w);
   };
+
+  const riga = (w: Workout) => (
+    <SwipeRow
+      key={w.id}
+      actionLabel="Elimina"
+      open={apertaId === w.id}
+      onOpenChange={(open) => setApertaId(open ? w.id : null)}
+      onAction={() => void elimina(w)}
+    >
+      <div class="card workout-card">
+        <button class="workout-open" type="button" onClick={() => navigate('scheda', w.id)}>
+          <span class="workout-title">{w.name}</span>
+          <span class="sub num">
+            {w.items.length} esercizi · {countSets(w)} serie · ~{estimateMinutes(w)}′
+          </span>
+          {w.items.length > 0 && (
+            <span class="workout-preview">
+              {w.items.slice(0, 3).map((i) => refName(i.ref)).join(' · ')}
+              {w.items.length > 3 && ` · +${w.items.length - 3}`}
+            </span>
+          )}
+        </button>
+        <button
+          class="icon-btn"
+          type="button"
+          aria-label={`Duplica ${w.name}`}
+          onClick={() => void duplicateWorkout(w.id)}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15V5a2 2 0 0 1 2-2h8" />
+          </svg>
+        </button>
+        {w.items.length > 0 && (
+          <button
+            class="icon-btn start"
+            type="button"
+            aria-label={`Inizia ${w.name}`}
+            onClick={() => void startOrResume(w.id)}
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </button>
+        )}
+      </div>
+    </SwipeRow>
+  );
 
   return (
     <main class="page">
@@ -76,55 +128,20 @@ export function WorkoutsPage() {
         <p class="sub">Trascina una scheda verso sinistra per eliminarla.</p>
       )}
 
-      <div class="stack">
-        {list.map((w) => (
-          <SwipeRow
-            key={w.id}
-            actionLabel="Elimina"
-            open={apertaId === w.id}
-            onOpenChange={(open) => setApertaId(open ? w.id : null)}
-            onAction={() => void elimina(w)}
-          >
-            <div class="card workout-card">
-              <button class="workout-open" type="button" onClick={() => navigate('scheda', w.id)}>
-                <span class="workout-title">{w.name}</span>
-                <span class="sub num">
-                  {w.items.length} esercizi · {countSets(w)} serie · ~{estimateMinutes(w)}′
-                </span>
-                {w.items.length > 0 && (
-                  <span class="workout-preview">
-                    {w.items.slice(0, 3).map((i) => refName(i.ref)).join(' · ')}
-                    {w.items.length > 3 && ` · +${w.items.length - 3}`}
-                  </span>
-                )}
-              </button>
-              <button
-                class="icon-btn"
-                type="button"
-                aria-label={`Duplica ${w.name}`}
-                onClick={() => void duplicateWorkout(w.id)}
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <rect x="9" y="9" width="11" height="11" rx="2" />
-                  <path d="M5 15V5a2 2 0 0 1 2-2h8" />
-                </svg>
-              </button>
-              {w.items.length > 0 && (
-                <button
-                  class="icon-btn start"
-                  type="button"
-                  aria-label={`Inizia ${w.name}`}
-                  onClick={() => void startOrResume(w.id)}
-                >
-                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          </SwipeRow>
-        ))}
-      </div>
+      {others.length > 0 && <h2>Nel piano</h2>}
+      <div class="stack">{inPlan.map(riga)}</div>
+
+      {others.length > 0 && (
+        <button
+          class="btn btn-ghost"
+          type="button"
+          aria-expanded={mostraAltre}
+          onClick={() => setMostraAltre(!mostraAltre)}
+        >
+          {mostraAltre ? 'Nascondi le altre schede' : `Altre schede, fuori dal piano (${others.length})`}
+        </button>
+      )}
+      {mostraAltre && <div class="stack">{others.map(riga)}</div>}
 
       {/* --------------------------------------------------------- eliminazione */}
       {daEliminare && (

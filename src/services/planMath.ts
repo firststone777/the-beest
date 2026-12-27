@@ -180,3 +180,19 @@ export function adherence(days: FavoDay[], todayISO: string): number | null {
   const done = past.filter((d) => d.state === 'done').length;
   return Math.round((done / past.length) * 100);
 }
+
+/**
+ * Divide le schede tra quelle ancora in calendario e tutte le altre. Con un
+ * piano annuale le schede dei blocchi vecchi restano: senza dividerle si
+ * finisce per aprire quella sbagliata. Senza sedute future non c'è da dividere.
+ */
+export function splitByCalendar<T extends { id: string }>(
+  list: T[],
+  entries: { workoutId: string; date: string }[],
+  today: string
+): { inPlan: T[]; others: T[] } {
+  const used = new Set(entries.filter((e) => e.date >= today).map((e) => e.workoutId));
+  const inPlan = list.filter((w) => used.has(w.id));
+  if (inPlan.length === 0) return { inPlan: list, others: [] };
+  return { inPlan, others: list.filter((w) => !used.has(w.id)) };
+}
