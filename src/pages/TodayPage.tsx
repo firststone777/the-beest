@@ -1,5 +1,5 @@
 import { navigate } from '../router';
-import { coreForDate, getCircuit } from '../services/core';
+import { coreForDate, getCircuit, type CoreDay } from '../services/core';
 import { WEEKDAYS, addDays, blockOfWeek, startOfWeek, weekOf } from '../services/planMath';
 import { countDoneSets, formatDateLong, localDate, sessionVolume } from '../services/sessionMath';
 import { activePlan, entriesOn } from '../stores/plan';
@@ -42,7 +42,9 @@ export function TodayPage() {
         </span>
       </div>
 
-      <CoreCard date={today} />
+      {coreForDate(today).map((day) => (
+        <CoreCard key={day.circuit} day={day} />
+      ))}
 
       {todayEntries.length === 0 && todaySessions.length === 0 && <RestCard hasPlan={Boolean(plan)} />}
 
@@ -113,14 +115,13 @@ export function TodayPage() {
 }
 
 /** Il core apre ogni seduta, quindi sta sopra l'allenamento del giorno. */
-function CoreCard({ date }: { date: string }) {
-  const day = coreForDate(date);
-  const circuit = getCircuit(day?.circuit);
-  if (!day || !circuit) return null;
+function CoreCard({ day }: { day: CoreDay }) {
+  const circuit = getCircuit(day.circuit);
+  if (!circuit) return null;
   return (
     <div class="card">
       <span class="eyebrow" style={{ color: 'var(--honey)' }}>
-        Prima di tutto
+        Prima di tutto{day.when ? ` · ${day.when}` : ''}
       </span>
       <h2 style={{ marginTop: '4px' }}>
         Core {circuit.id.toUpperCase()} · {circuit.name}

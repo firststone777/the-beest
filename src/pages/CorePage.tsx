@@ -5,8 +5,8 @@ import { localDate } from '../services/sessionMath';
 /** Il circuito per il core: video da seguire, esercizi e carichi. */
 export function CorePage({ id }: { id?: string }) {
   const today = coreForDate(localDate());
-  const circuit = getCircuit(id) ?? getCircuit(today?.circuit) ?? CIRCUITS[0];
-  const oneRound = today?.circuit === circuit.id && today.rounds === 1;
+  const circuit = getCircuit(id) ?? getCircuit(today[0]?.circuit) ?? CIRCUITS[0];
+  const oneRound = today.some((d) => d.circuit === circuit.id && d.rounds === 1);
 
   return (
     <main class="page">
@@ -38,7 +38,7 @@ export function CorePage({ id }: { id?: string }) {
 
       {oneRound && (
         <div class="card">
-          <span class="sub">Oggi fermati al primo giro: dopo ci sono le gambe e il core serve fresco.</span>
+          <span class="sub">Oggi fermati al primo giro: il core ti serve fresco per il resto della seduta.</span>
         </div>
       )}
 

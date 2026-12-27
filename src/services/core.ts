@@ -61,23 +61,28 @@ export const CIRCUITS: CoreCircuit[] = [
 
 export interface CoreDay {
   circuit: CircuitId;
-  /** Il giovedì un giro solo: dopo ci sono le gambe e il core serve fresco. */
+  /** Un giro solo quando il core serve fresco subito dopo, o c'è già una seconda seduta. */
   rounds: 1 | 2;
+  /** Presente solo nei giorni con due sedute. */
+  when?: 'mattina' | 'sera';
 }
 
-/** Da lunedì a domenica, come weekPattern nel piano. */
-const WEEK: (CoreDay | null)[] = [
-  { circuit: 'a', rounds: 2 },
-  { circuit: 'b', rounds: 2 },
-  { circuit: 'c', rounds: 2 },
-  { circuit: 'c', rounds: 1 },
-  { circuit: 'a', rounds: 2 },
-  null,
-  null,
+/** Da lunedì a domenica, come weekPattern nel piano. Il martedì ha due sedute. */
+const WEEK: CoreDay[][] = [
+  [{ circuit: 'a', rounds: 2 }],
+  [
+    { circuit: 'c', rounds: 1, when: 'mattina' },
+    { circuit: 'b', rounds: 2, when: 'sera' },
+  ],
+  [{ circuit: 'c', rounds: 1 }],
+  [{ circuit: 'c', rounds: 2 }],
+  [{ circuit: 'a', rounds: 2 }],
+  [],
+  [],
 ];
 
-/** Il circuito previsto per una data YYYY-MM-DD, o null nei giorni liberi. */
-export function coreForDate(date: string): CoreDay | null {
+/** I circuiti previsti per una data YYYY-MM-DD: nessuno nei giorni liberi. */
+export function coreForDate(date: string): CoreDay[] {
   const [y, m, d] = date.split('-').map(Number);
   return WEEK[(new Date(y, m - 1, d).getDay() + 6) % 7];
 }

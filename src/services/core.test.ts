@@ -12,12 +12,12 @@ describe('circuiti core', () => {
 
   it('segue la settimana, da lunedì a domenica', () => {
     const week = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'];
-    expect(week.map((d) => coreForDate(d)?.circuit ?? null)).toEqual(['a', 'b', 'c', 'c', 'a', null, null]);
+    expect(week.map((d) => coreForDate(d).map((c) => c.circuit).join('+'))).toEqual(['a', 'c+b', 'c', 'c', 'a', '', '']);
   });
 
-  it('il giovedì prevede un giro solo', () => {
-    expect(coreForDate('2026-12-31')?.rounds).toBe(1);
-    expect(coreForDate('2026-12-30')?.rounds).toBe(2);
+  it('il mercoledì, prima delle gambe, prevede un giro solo', () => {
+    expect(coreForDate('2026-12-30')[0].rounds).toBe(1);
+    expect(coreForDate('2026-12-31')[0].rounds).toBe(2);
   });
 
   it('un id sconosciuto non trova niente', () => {
