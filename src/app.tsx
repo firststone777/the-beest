@@ -3,6 +3,7 @@ import { LiveBanner } from './components/LiveBanner';
 import { Onboarding, loadOnboarding } from './components/Onboarding';
 import { TabBar } from './components/TabBar';
 import { CatalogPage } from './pages/CatalogPage';
+import { CorePage } from './pages/CorePage';
 import { DataPage } from './pages/DataPage';
 import { ExercisePage } from './pages/ExercisePage';
 import { ImportPage } from './pages/ImportPage';
@@ -44,6 +45,7 @@ export function App() {
   if (page === 'condiviso' && param) return <SharedPage code={param} />;
   if (page === 'importa') return <ImportPage />;
   if (page === 'dati') return <DataPage />;
+  if (page === 'core') return <CorePage id={param} />;
 
   return (
     <>
