@@ -10,7 +10,7 @@ import {
   startOfWeek,
   weekOf,
   weekStreak,
-  weekdayIndex,
+  weekdayIndex, splitByCalendar,
 } from './planMath';
 import type { PlanBlock, Session } from '../types';
 
@@ -190,5 +190,23 @@ describe('aderenza', () => {
   it('non esiste finché non c\'è niente di passato', () => {
     const days = favoYear(2026, [{ date: '2026-12-30' }], [], '2026-09-12');
     expect(adherence(days, '2026-09-12')).toBeNull();
+  });
+});
+
+describe('splitByCalendar', () => {
+  const list = [{ id: 'nuova' }, { id: 'vecchia' }, { id: 'mia' }];
+  const entries = [
+    { workoutId: 'vecchia', date: '2026-12-20' },
+    { workoutId: 'nuova', date: '2026-12-28' },
+  ];
+
+  it('separa le schede in calendario da oggi in poi', () => {
+    const r = splitByCalendar(list, entries, '2026-12-28');
+    expect(r.inPlan.map((w) => w.id)).toEqual(['nuova']);
+    expect(r.others.map((w) => w.id)).toEqual(['vecchia', 'mia']);
+  });
+
+  it('senza sedute future le mostra tutte insieme', () => {
+    expect(splitByCalendar(list, entries, '2027-01-01')).toEqual({ inPlan: list, others: [] });
   });
 });
