@@ -1,4 +1,5 @@
 import { navigate } from '../router';
+import { coreForDate, getCircuit, type CoreDay } from '../services/core';
 import { WEEKDAYS, addDays, blockOfWeek, startOfWeek, weekOf } from '../services/planMath';
 import { countDoneSets, formatDateLong, localDate, sessionVolume } from '../services/sessionMath';
 import { activePlan, entriesOn } from '../stores/plan';
@@ -40,6 +41,10 @@ export function TodayPage() {
               : ''}
         </span>
       </div>
+
+      {coreForDate(today).map((day) => (
+        <CoreCard key={day.circuit} day={day} />
+      ))}
 
       {todayEntries.length === 0 && todaySessions.length === 0 && <RestCard hasPlan={Boolean(plan)} />}
 
@@ -106,6 +111,28 @@ export function TodayPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+/** Il core apre ogni seduta, quindi sta sopra l'allenamento del giorno. */
+function CoreCard({ day }: { day: CoreDay }) {
+  const circuit = getCircuit(day.circuit);
+  if (!circuit) return null;
+  return (
+    <div class="card">
+      <span class="eyebrow" style={{ color: 'var(--honey)' }}>
+        Prima di tutto{day.when ? ` · ${day.when}` : ''}
+      </span>
+      <h2 style={{ marginTop: '4px' }}>
+        Core {circuit.id.toUpperCase()} · {circuit.name}
+      </h2>
+      <div class="sub" style={{ margin: '2px 0 12px' }}>
+        {day.rounds === 2 ? '2 giri · 10′' : '1 giro · 5′'} · 40″ lavoro, 20″ recupero
+      </div>
+      <button class="btn" type="button" onClick={() => navigate('core', circuit.id)}>
+        Apri il video
+      </button>
+    </div>
   );
 }
 

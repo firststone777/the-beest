@@ -5,14 +5,14 @@ import { signal } from '@preact/signals';
  * senza librerie, e rende condivisibile qualunque schermata.
  */
 
-export type PageName = 'oggi' | 'piano' | 'schede' | 'catalogo' | 'progressi' | 'esercizio' | 'scheda' | 'allenamento' | 'condiviso' | 'importa' | 'dati';
+export type PageName = 'oggi' | 'piano' | 'schede' | 'catalogo' | 'progressi' | 'esercizio' | 'scheda' | 'allenamento' | 'condiviso' | 'importa' | 'dati' | 'core';
 
 export interface Route {
   page: PageName;
   param?: string;
 }
 
-const VALID: PageName[] = ['oggi', 'piano', 'schede', 'catalogo', 'progressi', 'esercizio', 'scheda', 'allenamento', 'condiviso', 'importa', 'dati'];
+const VALID: PageName[] = ['oggi', 'piano', 'schede', 'catalogo', 'progressi', 'esercizio', 'scheda', 'allenamento', 'condiviso', 'importa', 'dati', 'core'];
 
 function parseHash(): Route {
   const raw = location.hash.replace(/^#\/?/, '');
