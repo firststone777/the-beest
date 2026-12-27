@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
+import { DecimalInput } from '../components/DecimalInput';
 import { Sheet } from '../components/Sheet';
 import { navigate } from '../router';
 import { label, muscleLabel, getExercise, thumbUrl } from '../services/catalog';
@@ -94,6 +95,9 @@ export function LivePage() {
     if (currentIndex.value < session.entries.length - 1) {
       goToExercise(currentIndex.value + 1);
       skipRest();
+    } else {
+      // Ultimo esercizio chiuso ma qualche serie indietro lasciata aperta.
+      setSummary(true);
     }
   };
 
@@ -169,18 +173,12 @@ export function LivePage() {
                 <span class="unit">rip</span>
               </label>
               <label class="setrow-cell">
-                <input
+                <DecimalInput
                   class="live-input"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.5"
-                  value={set.weight ?? ''}
+                  value={set.weight}
                   placeholder="—"
                   aria-label={`Carico serie ${i + 1}`}
-                  onInput={(e) => {
-                    const raw = (e.target as HTMLInputElement).value;
-                    patchSet(currentIndex.value, i, { weight: raw === '' ? undefined : Number(raw) });
-                  }}
+                  onChange={(weight) => patchSet(currentIndex.value, i, { weight })}
                 />
                 <span class="unit">kg</span>
               </label>
@@ -253,6 +251,12 @@ export function LivePage() {
         </button>
       </div>
 
+      {!allDone && (
+        <button class="btn btn-ghost" type="button" onClick={() => setSummary(true)}>
+          Termina allenamento
+        </button>
+      )}
+
       {confirmExit && (
         <Sheet title="Chiudere l'allenamento?" onClose={() => setConfirmExit(false)}>
           <p class="sub">
@@ -300,7 +304,11 @@ function FinishView({ session, onBack }: { session: NonNullable<typeof active.va
       <div class="hazard" aria-hidden="true" />
       <div class="page-head">
         <h1>{session.name}</h1>
-        <span class="sub">Tutte le serie chiuse. Manca solo premere il tasto.</span>
+        <span class="sub">
+          {done >= planned
+            ? 'Tutte le serie chiuse. Manca solo premere il tasto.'
+            : `${planned - done} serie non fatte: restano nello storico come saltate.`}
+        </span>
       </div>
 
       <div class="card card-hero">
