@@ -61,7 +61,7 @@ export function loadDelta(sessions: Session[], ref: ExerciseRef, current?: numbe
   if (current == null) return undefined;
   const previous = lastLoadFor(sessions, ref);
   if (previous == null) return undefined;
-  const delta = Math.round((current - previous) * 10) / 10;
+  const delta = Math.round((current - previous) * 100) / 100;
   return delta === 0 ? undefined : delta;
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Sheet } from '../components/Sheet';
 import { ShareSheet } from '../components/ShareSheet';
+import { DecimalInput } from '../components/DecimalInput';
 import { Stepper } from '../components/Stepper';
 import { goBack, navigate } from '../router';
 import { label as taxLabel, taxonomy } from '../services/catalog';
@@ -192,18 +193,12 @@ export function WorkoutEditPage({ id }: { id: string }) {
           <label class="form-row">
             <span class="stepper-label">Carico</span>
             <span class="row" style={{ gap: '8px' }}>
-              <input
+              <DecimalInput
                 class="cell-input"
-                type="number"
-                inputMode="decimal"
-                step="0.5"
                 style={{ width: '86px' }}
-                value={item.load ?? ''}
+                value={item.load}
                 placeholder="—"
-                onInput={(e) => {
-                  const raw = (e.target as HTMLInputElement).value;
-                  patch({ load: raw === '' ? undefined : Number(raw) });
-                }}
+                onChange={(load) => patch({ load })}
               />
               <select
                 class="cell-input"
