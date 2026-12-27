@@ -1,9 +1,11 @@
 import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
+import { CoreVideo } from '../components/CoreVideo';
 import { DecimalInput } from '../components/DecimalInput';
 import { Sheet } from '../components/Sheet';
 import { navigate } from '../router';
 import { label, muscleLabel, getExercise, thumbUrl } from '../services/catalog';
+import { circuitForRef } from '../services/core';
 import {
   bestSet,
   countDoneSets,
@@ -84,6 +86,7 @@ export function LivePage() {
   const nextSetIndex = entry.setLogs.findIndex((l) => !l.done);
   const exerciseDone = nextSetIndex === -1;
   const catalogExercise = entry.ref.type === 'catalog' ? getExercise(entry.ref.id) : undefined;
+  const circuit = circuitForRef(entry.ref);
   const thumb = entry.ref.type === 'catalog' ? thumbUrl(entry.ref.id) : null;
   const restMs = restRemainingMs();
 
@@ -152,6 +155,8 @@ export function LivePage() {
           </button>
         )}
       </div>
+
+      {circuit && <CoreVideo circuit={circuit} maxHeight="56vh" />}
 
       <div class="setgrid">
         {entry.setLogs.map((set, i) => {

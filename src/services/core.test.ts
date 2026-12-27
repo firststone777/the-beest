@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CIRCUITS, coreForDate, getCircuit } from './core';
+import { CIRCUITS, circuitForRef, coreForDate, getCircuit } from './core';
 
 describe('circuiti core', () => {
   it('ogni circuito ha 5 esercizi e il suo video', () => {
@@ -23,5 +23,11 @@ describe('circuiti core', () => {
   it('un id sconosciuto non trova niente', () => {
     expect(getCircuit('z')).toBeUndefined();
     expect(getCircuit(undefined)).toBeUndefined();
+  });
+
+  it('riconosce i circuiti dentro una seduta', () => {
+    expect(circuitForRef({ type: 'custom', id: 'core27-c' })?.id).toBe('c');
+    expect(circuitForRef({ type: 'custom', id: 'cali27' })).toBeUndefined();
+    expect(circuitForRef({ type: 'catalog', id: 'core27-c' })).toBeUndefined();
   });
 });

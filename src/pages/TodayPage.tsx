@@ -45,6 +45,11 @@ export function TodayPage() {
       {coreForDate(today).map((day) => (
         <CoreCard key={day.circuit} day={day} />
       ))}
+      {coreForDate(today).length === 0 && (
+        <button class="btn btn-ghost" type="button" onClick={() => navigate('core')}>
+          Guarda i video Core
+        </button>
+      )}
 
       {todayEntries.length === 0 && todaySessions.length === 0 && <RestCard hasPlan={Boolean(plan)} />}
 

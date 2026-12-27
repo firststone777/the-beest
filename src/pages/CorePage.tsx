@@ -1,5 +1,6 @@
 import { goBack, navigate } from '../router';
-import { CIRCUITS, coreForDate, coreVideoUrl, getCircuit } from '../services/core';
+import { CoreVideo } from '../components/CoreVideo';
+import { CIRCUITS, coreForDate, getCircuit } from '../services/core';
 import { localDate } from '../services/sessionMath';
 
 /** Il circuito per il core: video da seguire, esercizi e carichi. */
@@ -42,18 +43,7 @@ export function CorePage({ id }: { id?: string }) {
         </div>
       )}
 
-      {/* key: cambiando circuito il lettore riparte da zero */}
-      <video
-        key={circuit.id}
-        src={coreVideoUrl(circuit.id)}
-        controls
-        playsInline
-        preload="metadata"
-        width="720"
-        height="1280"
-        aria-label={`Video del circuito ${circuit.name}`}
-        style={{ width: '100%', height: 'auto', maxHeight: '78vh', borderRadius: 'var(--radius)', background: '#0b0a07' }}
-      />
+      <CoreVideo circuit={circuit} />
 
       <div class="card">
         <span class="eyebrow" style={{ color: 'var(--honey)' }}>

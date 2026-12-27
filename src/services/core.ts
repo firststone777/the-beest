@@ -5,6 +5,8 @@
  * Il timer sta dentro il video, quindi qui servono solo contenuto e calendario.
  */
 
+import type { ExerciseRef } from '../types';
+
 export type CircuitId = 'a' | 'b' | 'c';
 
 export interface CoreExercise {
@@ -89,6 +91,11 @@ export function coreForDate(date: string): CoreDay[] {
 
 export function getCircuit(id: string | undefined): CoreCircuit | undefined {
   return CIRCUITS.find((c) => c.id === id);
+}
+
+/** Nel piano 2027 i circuiti sono esercizi personali con id core27-a, -b, -c. */
+export function circuitForRef(ref: ExerciseRef): CoreCircuit | undefined {
+  return ref.type === 'custom' ? getCircuit(/^core27-([abc])$/.exec(ref.id)?.[1]) : undefined;
 }
 
 export function coreVideoUrl(id: CircuitId): string {
