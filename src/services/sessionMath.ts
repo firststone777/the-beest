@@ -1,4 +1,4 @@
-import type { ExerciseRef, Session, SetLog } from '../types';
+import type { ExerciseRef, Session, SetLog, WorkoutItem } from '../types';
 
 /**
  * Conti sulle sessioni. Funzioni pure e testate: sono i numeri che l'utente
@@ -54,6 +54,14 @@ export function lastLoadFor(sessions: Session[], ref: ExerciseRef): number | und
     if (weights.length) return Math.max(...weights);
   }
   return undefined;
+}
+
+/** Carico precompilato: quello fissato in scheda, poi lo storico, poi la partenza. */
+export function initialLoad(
+  sessions: Session[],
+  item: Pick<WorkoutItem, 'ref' | 'load' | 'startLoad'>
+): number | undefined {
+  return item.load ?? lastLoadFor(sessions, item.ref) ?? item.startLoad;
 }
 
 /** Differenza di carico rispetto alla volta prima: serve alla freccia ↑ / ↓. */

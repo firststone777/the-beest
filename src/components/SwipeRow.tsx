@@ -25,9 +25,11 @@ interface Props {
   onAction: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Riga che non si può eliminare: niente gesto e niente pulsante. */
+  disabled?: boolean;
 }
 
-export function SwipeRow({ children, actionLabel, onAction, open, onOpenChange }: Props) {
+export function SwipeRow({ children, actionLabel, onAction, open, onOpenChange, disabled }: Props) {
   const content = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const asse = useRef<'?' | 'h' | 'v'>('?');
@@ -42,6 +44,7 @@ export function SwipeRow({ children, actionLabel, onAction, open, onOpenChange }
   };
 
   const onPointerDown = (e: PointerEvent) => {
+    if (disabled) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     start.current = { x: e.clientX, y: e.clientY };
     asse.current = '?';
@@ -88,16 +91,18 @@ export function SwipeRow({ children, actionLabel, onAction, open, onOpenChange }
 
   return (
     <div class={`swipe-row${open ? ' is-open' : ''}`}>
-      <button
-        class="swipe-action"
-        type="button"
-        onClick={() => {
-          onOpenChange(false);
-          onAction();
-        }}
-      >
-        {actionLabel}
-      </button>
+      {!disabled && (
+        <button
+          class="swipe-action"
+          type="button"
+          onClick={() => {
+            onOpenChange(false);
+            onAction();
+          }}
+        >
+          {actionLabel}
+        </button>
+      )}
       <div
         ref={content}
         class="swipe-content"

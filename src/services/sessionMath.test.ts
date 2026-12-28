@@ -4,6 +4,7 @@ import {
   countDoneSets,
   formatClock,
   formatDateLong,
+  initialLoad,
   lastLoadFor,
   loadDelta,
   localDate,
@@ -121,5 +122,22 @@ describe('date', () => {
 
   it('scrive la data per esteso in italiano', () => {
     expect(formatDateLong('2026-09-12')).toBe('sabato 12 settembre');
+  });
+});
+
+describe('carico proposto', () => {
+  const ref = { type: 'catalog' as const, id: '0748' };
+  const storico = [
+    { id: 's1', date: '2026-12-21', name: 'x', startedAt: 1, entries: [{ ref, name: 'x', setLogs: [{ reps: 5, weight: 65, done: true }] }] },
+  ];
+
+  it('lo storico vince sul carico di partenza', () => {
+    expect(initialLoad(storico, { ref, startLoad: 60 })).toBe(65);
+  });
+  it('senza storico usa la partenza', () => {
+    expect(initialLoad([], { ref, startLoad: 60 })).toBe(60);
+  });
+  it('il carico fissato in scheda vince su tutto', () => {
+    expect(initialLoad(storico, { ref, load: 70, startLoad: 60 })).toBe(70);
   });
 });

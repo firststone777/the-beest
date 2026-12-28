@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { LineChart } from '../components/LineChart';
 import { Sheet } from '../components/Sheet';
+import { SwapExercise } from '../components/SwapExercise';
 import { navigate } from '../router';
 import {
   bestSet,
@@ -10,7 +11,7 @@ import {
   sessionVolume,
 } from '../services/sessionMath';
 import { progressionFor, summarize, trainedExercises } from '../services/progression';
-import { deleteSession, sessions, sessionsLoaded } from '../stores/session';
+import { correctExercise, deleteSession, sessions, sessionsLoaded } from '../stores/session';
 import type { ExerciseRef, Session } from '../types';
 
 type Metric = 'weight' | 'volume' | 'estimated1RM';
@@ -29,6 +30,7 @@ function duration(session: Session): string {
 export function ProgressPage() {
   const list = sessions.value;
   const [open, setOpen] = useState<Session | null>(null);
+  const [correcting, setCorrecting] = useState<number | null>(null);
   const [chosen, setChosen] = useState<ExerciseRef | null>(null);
   const [metric, setMetric] = useState<Metric>('weight');
 
@@ -205,6 +207,9 @@ export function ProgressPage() {
                       : doneSets.map((l) => `${l.reps}${l.weight != null ? `×${l.weight}` : ''}`).join('  ·  ')}
                     {best?.weight != null && doneSets.length > 1 && `   (max ${best.weight} kg)`}
                   </span>
+                  <button class="link-btn" type="button" onClick={() => setCorrecting(i)}>
+                    Correggi esercizio
+                  </button>
                 </div>
               );
             })}
@@ -221,6 +226,17 @@ export function ProgressPage() {
             Elimina dallo storico
           </button>
         </Sheet>
+      )}
+
+      {open && correcting !== null && (
+        <SwapExercise
+          current={open.entries[correcting].ref}
+          onClose={() => setCorrecting(null)}
+          onPick={async (ref) => {
+            setOpen(await correctExercise(open.id, correcting, ref));
+            setCorrecting(null);
+          }}
+        />
       )}
     </main>
   );
