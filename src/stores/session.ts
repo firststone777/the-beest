@@ -1,9 +1,9 @@
 import { signal } from '@preact/signals';
 import { db, newId } from '../db/schema';
 import { navigate } from '../router';
-import { lastLoadFor, localDate } from '../services/sessionMath';
+import { initialLoad, lastLoadFor, localDate } from '../services/sessionMath';
 import { beep, buzz, keepScreenAwake, releaseScreen, unlockAudio } from '../services/wakeAndSound';
-import type { Session, SetLog, Workout } from '../types';
+import type { ExerciseRef, Session, SetLog, Workout } from '../types';
 import { markEntryDone } from './plan';
 import { getWorkout, refName } from './workouts';
 
@@ -101,8 +101,7 @@ export async function startSession(workoutId: string, planEntryId?: string): Pro
     name: workout.name,
     startedAt: Date.now(),
     entries: workout.items.map((item) => {
-      const previous = lastLoadFor(sessions.value, item.ref);
-      const weight = item.load ?? previous;
+      const weight = initialLoad(sessions.value, item);
       const reps = parseInt(item.reps, 10);
       const setLogs: SetLog[] = Array.from({ length: Math.max(1, item.sets) }, () => ({
         reps: Number.isFinite(reps) ? reps : 10,
@@ -197,6 +196,31 @@ export function addSet(entryIndex: number): void {
   }));
 }
 
+/** Toglie una serie. L'ultima rimasta resta: un esercizio senza serie non esiste. */
+export function removeSet(entryIndex: number, setIndex: number): void {
+  mutate((s) => ({
+    ...s,
+    entries: s.entries.map((e, i) =>
+      i !== entryIndex || e.setLogs.length <= 1
+        ? e
+        : { ...e, setLogs: e.setLogs.filter((_, j) => j !== setIndex) }
+    ),
+  }));
+}
+
+/** Cambia esercizio a seduta aperta. Le serie già fatte tengono il loro carico. */
+export function swapExercise(entryIndex: number, ref: ExerciseRef): void {
+  const weight = lastLoadFor(sessions.value, ref);
+  mutate((s) => ({
+    ...s,
+    entries: s.entries.map((e, i) =>
+      i !== entryIndex
+        ? e
+        : { ref, name: refName(ref), setLogs: e.setLogs.map((l) => (l.done ? l : { ...l, weight })) }
+    ),
+  }));
+}
+
 export function goToExercise(index: number): void {
   const total = active.value?.entries.length ?? 0;
   currentIndex.value = Math.min(Math.max(0, index), Math.max(0, total - 1));
@@ -257,6 +281,19 @@ export async function discardSession(): Promise<void> {
   stopTicking();
   releaseScreen();
   await persist();
+}
+
+/** Corregge quale esercizio è stato fatto. Serie, ripetizioni e carichi non cambiano. */
+export async function correctExercise(id: string, entryIndex: number, ref: ExerciseRef): Promise<Session | null> {
+  const session = sessions.value.find((s) => s.id === id);
+  if (!session) return null;
+  const fixed: Session = {
+    ...session,
+    entries: session.entries.map((e, i) => (i !== entryIndex ? e : { ...e, ref, name: refName(ref) })),
+  };
+  await db.sessions.put(fixed);
+  sessions.value = sessions.value.map((s) => (s.id === id ? fixed : s));
+  return fixed;
 }
 
 export async function deleteSession(id: string): Promise<void> {

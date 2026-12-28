@@ -9,6 +9,31 @@
  *   `unlockAudio()` viene chiamata dal tap su "Inizia allenamento" e non dopo.
  */
 
+type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
+
+/**
+ * Convive con la musica: senza, iOS mette in pausa Spotify appena la pagina
+ * apre l'audio, quindi al rientro nell'app e a ogni fine recupero.
+ * «ambient» si mescola alle altre app. Il prezzo, imposto da iOS, è che segue
+ * la modalità silenziosa: a suoneria spenta l'avviso non si sente.
+ */
+export function mixWithMusic(): void {
+  const session = (navigator as AudioSessionNavigator).audioSession;
+  if (!session) return;
+  try {
+    session.type = 'ambient';
+  } catch {
+    // Safari vecchio: resta il comportamento predefinito.
+  }
+}
+
+/** Dopo un ricaricamento a metà seduta l'audio va riaperto da un tocco. */
+export function unlockOnTouch(active: () => boolean): void {
+  document.addEventListener('click', () => {
+    if (active() && audio?.state !== 'running') unlockAudio();
+  });
+}
+
 let lock: WakeLockSentinel | null = null;
 let audio: AudioContext | null = null;
 

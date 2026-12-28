@@ -2,6 +2,8 @@ import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { CoreVideo } from '../components/CoreVideo';
 import { DecimalInput } from '../components/DecimalInput';
+import { SwapExercise } from '../components/SwapExercise';
+import { SwipeRow } from '../components/SwipeRow';
 import { Sheet } from '../components/Sheet';
 import { navigate } from '../router';
 import { label, muscleLabel, getExercise, thumbUrl } from '../services/catalog';
@@ -26,9 +28,11 @@ import {
   goToExercise,
   now,
   patchSet,
+  removeSet,
   restRemainingMs,
   sessions,
   skipRest,
+  swapExercise,
   undoSet,
 } from '../stores/session';
 
@@ -41,6 +45,10 @@ export function LivePage() {
   const session = active.value;
   const [confirmExit, setConfirmExit] = useState(false);
   const [summary, setSummary] = useState(false);
+  const [openSet, setOpenSet] = useState<number | null>(null);
+  const [swapping, setSwapping] = useState(false);
+  // Cambiando esercizio nessuna riga resta scoperta.
+  useEffect(() => setOpenSet(null), [currentIndex.value]);
   const keepTraining = session != null && keepTrainingId.value === session.id;
 
   const done = session ? countDoneSets(session) : 0;
@@ -162,49 +170,63 @@ export function LivePage() {
         {entry.setLogs.map((set, i) => {
           const isCurrent = i === nextSetIndex;
           return (
-            <div key={i} class={`setrow${set.done ? ' done' : ''}${isCurrent ? ' current' : ''}`}>
-              <span class="setrow-idx num">{i + 1}</span>
-              <label class="setrow-cell">
-                <input
-                  class="live-input"
-                  type="number"
-                  inputMode="numeric"
-                  value={set.reps}
-                  aria-label={`Ripetizioni serie ${i + 1}`}
-                  onInput={(e) =>
-                    patchSet(currentIndex.value, i, { reps: Number((e.target as HTMLInputElement).value) || 0 })
-                  }
-                />
-                <span class="unit">rip</span>
-              </label>
-              <label class="setrow-cell">
-                <DecimalInput
-                  class="live-input"
-                  value={set.weight}
-                  placeholder="—"
-                  aria-label={`Carico serie ${i + 1}`}
-                  onChange={(weight) => patchSet(currentIndex.value, i, { weight })}
-                />
-                <span class="unit">kg</span>
-              </label>
-              {set.done ? (
-                <button
-                  class="setrow-state done"
-                  type="button"
-                  onClick={() => undoSet(currentIndex.value, i)}
-                  aria-label={`Annulla serie ${i + 1}`}
-                >
-                  ✓
-                </button>
-              ) : (
-                <span class="setrow-state">{isCurrent ? '▸' : '–'}</span>
-              )}
-            </div>
+            <SwipeRow
+              key={i}
+              actionLabel="Elimina"
+              open={openSet === i}
+              onOpenChange={(open) => setOpenSet(open ? i : null)}
+              onAction={() => removeSet(currentIndex.value, i)}
+              disabled={entry.setLogs.length <= 1}
+            >
+              <div class={`setrow${set.done ? ' done' : ''}${isCurrent ? ' current' : ''}`}>
+                <span class="setrow-idx num">{i + 1}</span>
+                <label class="setrow-cell">
+                  <input
+                    class="live-input"
+                    type="number"
+                    inputMode="numeric"
+                    value={set.reps}
+                    aria-label={`Ripetizioni serie ${i + 1}`}
+                    onInput={(e) =>
+                      patchSet(currentIndex.value, i, { reps: Number((e.target as HTMLInputElement).value) || 0 })
+                    }
+                  />
+                  <span class="unit">rip</span>
+                </label>
+                <label class="setrow-cell">
+                  <DecimalInput
+                    class="live-input"
+                    value={set.weight}
+                    placeholder="—"
+                    aria-label={`Carico serie ${i + 1}`}
+                    onChange={(weight) => patchSet(currentIndex.value, i, { weight })}
+                  />
+                  <span class="unit">kg</span>
+                </label>
+                {set.done ? (
+                  <button
+                    class="setrow-state done"
+                    type="button"
+                    onClick={() => undoSet(currentIndex.value, i)}
+                    aria-label={`Annulla serie ${i + 1}`}
+                  >
+                    ✓
+                  </button>
+                ) : (
+                  <span class="setrow-state">{isCurrent ? '▸' : '–'}</span>
+                )}
+              </div>
+            </SwipeRow>
           );
         })}
         <button class="chip" type="button" onClick={() => addSet(currentIndex.value)}>
           + Serie extra
         </button>
+        {!circuit && (
+          <button class="chip" type="button" onClick={() => setSwapping(true)}>
+            Cambia esercizio
+          </button>
+        )}
       </div>
 
       {restMs > 0 && (
@@ -260,6 +282,17 @@ export function LivePage() {
         <button class="btn btn-ghost" type="button" onClick={() => setSummary(true)}>
           Termina allenamento
         </button>
+      )}
+
+      {swapping && (
+        <SwapExercise
+          current={entry.ref}
+          onClose={() => setSwapping(false)}
+          onPick={(ref) => {
+            swapExercise(currentIndex.value, ref);
+            setSwapping(false);
+          }}
+        />
       )}
 
       {confirmExit && (

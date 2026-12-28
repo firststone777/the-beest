@@ -1462,3 +1462,41 @@ label.btn {
     transition: none;
   }
 }
+
+/* Serie dentro una riga che scorre: angoli della serie e bordo non tagliato. */
+.setgrid .swipe-row {
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+
+.setgrid .swipe-row .setrow.current {
+  outline-offset: -1px;
+}
+
+.swap-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link-btn {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--honey);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}

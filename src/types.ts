@@ -81,6 +81,8 @@ export interface WorkoutItem {
   /** Ripetizioni: testo libero perché "8-10", "max", "30s" sono tutti validi. */
   reps: string;
   load?: number;
+  /** Carico da proporre solo se l'esercizio non è ancora nello storico. */
+  startLoad?: number;
   loadUnit?: LoadUnit;
   restSec?: number;
   /** Tempo di esecuzione, es. "3-0-1-0". */
