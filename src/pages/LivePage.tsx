@@ -16,7 +16,7 @@ import {
   loadDelta,
   sessionVolume,
 } from '../services/sessionMath';
-import { watchVisibility } from '../services/wakeAndSound';
+import { screenMaySleep } from '../services/wakeAndSound';
 import {
   active,
   addRest,
@@ -55,8 +55,6 @@ export function LivePage() {
   const planned = session ? countPlannedSets(session) : 0;
   const allDone = session != null && done >= planned;
 
-  // iOS rilascia il Wake Lock quando esci dall'app: lo si riprende al rientro.
-  useEffect(() => watchVisibility(() => active.value !== null), []);
   // Riaperta una serie, il riepilogo torna automatico alla fine.
   useEffect(() => {
     if (!allDone) keepTrainingId.value = null;
@@ -132,6 +130,13 @@ export function LivePage() {
           </svg>
         </button>
       </div>
+
+      {screenMaySleep.value && (
+        <span class="sub" role="status">
+          Il telefono non permette all'app di tenere acceso lo schermo. Per questa seduta: Impostazioni › Schermo e
+          luminosità › Blocco automatico › Mai.
+        </span>
+      )}
 
       <div class="row">
         {thumb ? (

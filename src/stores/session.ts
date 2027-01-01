@@ -66,7 +66,7 @@ export async function loadSessions(): Promise<void> {
     const saved2 = restored.rest;
     rest.value = saved2?.endsAt && saved2.endsAt > Date.now() ? saved2 : { endsAt: null, totalSec: 0 };
     startTicking();
-    void keepScreenAwake();
+    keepScreenAwake();
   }
 }
 
@@ -117,7 +117,7 @@ export async function startSession(workoutId: string, planEntryId?: string): Pro
   currentIndex.value = 0;
   rest.value = { endsAt: null, totalSec: 0 };
   unlockAudio(); // siamo dentro il tap dell'utente: è l'unico momento buono
-  void keepScreenAwake();
+  keepScreenAwake();
   startTicking();
   await persist();
   return true;

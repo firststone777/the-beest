@@ -9,6 +9,8 @@
  *   `unlockAudio()` viene chiamata dal tap su "Inizia allenamento" e non dopo.
  */
 
+import { signal } from '@preact/signals';
+
 type AudioSessionNavigator = Navigator & { audioSession?: { type: string } };
 
 /**
@@ -37,30 +39,64 @@ export function unlockOnTouch(active: () => boolean): void {
 let lock: WakeLockSentinel | null = null;
 let audio: AudioContext | null = null;
 
-export async function keepScreenAwake(): Promise<void> {
-  if (!('wakeLock' in navigator)) return;
+/** Seduta aperta: lo schermo deve restare acceso, in qualunque pagina dell'app. */
+let wanted = false;
+let requesting = false;
+
+/** iOS ha rifiutato il blocco (o non lo supporta): la seduta avvisa chi si allena. */
+export const screenMaySleep = signal(false);
+
+async function acquire(): Promise<void> {
+  if (!wanted || lock || requesting || document.visibilityState !== 'visible') return;
+  if (!('wakeLock' in navigator)) {
+    screenMaySleep.value = true;
+    return;
+  }
+  requesting = true;
   try {
-    lock = await navigator.wakeLock.request('screen');
-    lock.addEventListener('release', () => {
-      lock = null;
-    });
+    const sentinel = await navigator.wakeLock.request('screen');
+    if (!wanted) {
+      // Seduta chiusa mentre iOS rispondeva: senza questo resterebbe acceso.
+      void sentinel.release();
+    } else if (!sentinel.released) {
+      lock = sentinel;
+      screenMaySleep.value = false;
+      sentinel.addEventListener('release', () => {
+        if (lock === sentinel) lock = null;
+        void acquire();
+      });
+    }
   } catch {
-    // Batteria bassa o permesso negato: l'allenamento funziona lo stesso.
+    // Uscire dall'app a metà richiesta non è un rifiuto: si riprova al rientro.
+    if (wanted && document.visibilityState === 'visible') screenMaySleep.value = true;
+  } finally {
+    requesting = false;
   }
 }
 
-export function releaseScreen(): void {
-  void lock?.release();
-  lock = null;
+export function keepScreenAwake(): void {
+  wanted = true;
+  void acquire();
 }
 
-/** iOS rilascia il lock quando si esce dall'app: qui lo si riprende. */
-export function watchVisibility(active: () => boolean): () => void {
-  const onVisible = () => {
-    if (document.visibilityState === 'visible' && active() && !lock) void keepScreenAwake();
-  };
-  document.addEventListener('visibilitychange', onVisible);
-  return () => document.removeEventListener('visibilitychange', onVisible);
+export function releaseScreen(): void {
+  wanted = false;
+  screenMaySleep.value = false;
+  const held = lock;
+  lock = null;
+  void held?.release();
+}
+
+/**
+ * iOS toglie il blocco quando si esce dall'app e a volte lo nega senza un
+ * tocco. Si riprova al rientro, a ogni tocco e comunque ogni 5 secondi: il
+ * blocco automatico più corto è di 30, e nel recupero nessuno tocca lo schermo.
+ */
+export function watchScreenLock(): void {
+  const retry = () => void acquire();
+  document.addEventListener('visibilitychange', retry);
+  document.addEventListener('click', retry);
+  window.setInterval(retry, 5000);
 }
 
 /** Da chiamare dentro un gesto dell'utente, altrimenti iOS non dà audio. */
